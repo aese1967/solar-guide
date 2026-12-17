@@ -1,0 +1,41 @@
+ORIENTADOR SOLAR – PWA para orientar paneles de radares y equipos autónomos
+=========================================================================
+
+ARCHIVOS
+  index.html     la app completa (cálculo, brújula, inclinómetro, sitios)
+  manifest.json  datos para instalarla como app
+  sw.js          permite que funcione sin internet una vez abierta
+  icon-192.png / icon-512.png  íconos
+
+POR QUÉ NECESITA ESTAR PUBLICADA EN HTTPS
+  El GPS, la brújula, el inclinómetro y la instalación como app solo funcionan
+  si la página se abre desde una dirección https://. Abriendo el index.html
+  como archivo local sirven el cálculo y el ingreso manual de coordenadas,
+  pero no los sensores.
+
+OPCIÓN RECOMENDADA (gratis): GitHub Pages
+  1. Crear una cuenta gratis en github.com.
+  2. "New repository" → nombre, por ejemplo: orientador-solar → Public → Create.
+  3. "uploading an existing file" → arrastrar los 5 archivos (sin carpeta) → Commit.
+  4. Settings → Pages → Source: "Deploy from a branch" → Branch: main / (root) → Save.
+  5. En 1–2 minutos queda en: https://TU-USUARIO.github.io/orientador-solar/
+
+OTRA OPCIÓN (gratis): Cloudflare Pages o Netlify
+  Crear cuenta gratis, elegir "subir carpeta" (deploy manual) y arrastrar la
+  carpeta con estos archivos. Te dan una dirección https:// al instante.
+
+INSTALAR EN EL TELÉFONO
+  Android (Chrome): abrir la dirección → menú ⋮ → "Instalar app" o "Agregar a pantalla principal".
+  iPhone (Safari): abrir la dirección → botón Compartir → "Agregar a inicio".
+  Abrirla una vez con internet; después funciona sin señal (el cálculo pasa a
+  modo estimado y los datos reales ya consultados quedan guardados).
+
+DATOS SOLARES (gratis, sin servidor propio, sin clave)
+  1° NASA POWER (climatología satelital mensual)
+  2° Open-Meteo (histórico de 5 años) si NASA no responde
+  3° Cálculo sin internet con claridad típica si no hay señal
+  Open-Meteo es gratuito para uso no comercial; NASA POWER no tiene esa restricción.
+
+ACTUALIZAR LA APP
+  Si se cambia index.html, cambiar también en sw.js la línea
+  const CACHE="orientador-v1"  →  "orientador-v2"  para que los teléfonos bajen la versión nueva.
