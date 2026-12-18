@@ -548,8 +548,27 @@ $("compSvg").innerHTML = compassSVG(0, null);
 $("inclSvg").innerHTML = inclSVG(0, null);
 
 /* ---------- Sensores ---------- */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 async function askPerm(Ev){
-  if(Ev && typeof Ev.requestPermission === "function"){ const r = await Ev.requestPermission(); if(r !== "granted") throw new Error("permiso denegado"); }
+  // Solo iOS exige permiso explícito. En Android (Chrome, Brave…) se intenta escuchar igual.
+  if(Ev && typeof Ev.requestPermission === "function"){
+    try{ const r = await Ev.requestPermission(); if(r !== "granted" && isIOS) throw new Error("denied"); }
+    catch(e){ if(isIOS) throw e; }
+  }
+}
+async function sensorHelp(kind){
+  const brave = navigator.brave && await navigator.brave.isBrave().catch(()=>false);
+  let msg;
+  if(isIOS) msg = `Para usar ${kind}: en Safari tocá "aA" o el candado → Ajustes del sitio → Movimiento y orientación → Permitir. Luego recargá la página.`;
+  else if(brave) msg = `Brave bloquea los sensores. Tocá el ícono de ajustes a la izquierda de la dirección → Configuración del sitio → "Sensores de movimiento" → Permitir. También podés bajar los Escudos de Brave para este sitio, o abrir la app en Chrome.`;
+  else msg = `No llegan datos de ${kind}. Revisá: menú ⋮ → Configuración → Configuración de sitios → Sensores de movimiento → Permitir. Si sigue sin funcionar, probá en Chrome.`;
+  showHelp(msg);
+}
+function showHelp(msg){
+  let box = document.getElementById("sensorHelp");
+  if(!box){ box = document.createElement("div"); box.id="sensorHelp"; box.className="warnbox"; box.style.cssText="position:fixed;left:12px;right:12px;bottom:90px;z-index:9;font-size:15px;box-shadow:0 4px 20px rgba(0,0,0,.25)"; document.body.appendChild(box); }
+  box.innerHTML = esc(msg) + '<br><button class="btn sec" style="margin-top:8px">Entendido</button>';
+  box.querySelector("button").onclick = () => box.remove();
 }
 let headS = null, compOn = false, gotAbs = false;
 function onHeading(magHead){
@@ -572,13 +591,14 @@ $("compBtn").onclick = async () => {
   try{
     await askPerm(window.DeviceOrientationEvent);
     if(compOn) return; compOn = true; $("compBtn").textContent = "Brújula activa";
+    if(window._compL) { setTimeout(()=>{ if(headS==null){compOn=false;$("compBtn").textContent="Activar brújula";sensorHelp("la brújula");} },2500); return; } window._compL=1;
     window.addEventListener("deviceorientationabsolute", e => { if(e.alpha!=null){ gotAbs = true; onHeading(norm360(360 - e.alpha)); } }, true);
     window.addEventListener("deviceorientation", e => {
       if(e.webkitCompassHeading != null){ onHeading(e.webkitCompassHeading); }
       else if(!gotAbs && e.absolute && e.alpha!=null){ onHeading(norm360(360 - e.alpha)); }
     }, true);
-    setTimeout(() => { if(headS==null) toast("No llegan datos de brújula. Este teléfono o navegador puede no tener magnetómetro accesible."); }, 3000);
-  }catch(e){ toast("No se pudo activar la brújula: " + e.message); }
+    setTimeout(() => { if(headS==null){ compOn=false; $("compBtn").textContent="Activar brújula"; sensorHelp("la brújula"); } }, 2500);
+  }catch(e){ compOn=false; sensorHelp("la brújula"); }
 };
 
 let tiltS = null, inclOn = false, gotMotion = false;
@@ -601,6 +621,7 @@ $("inclBtn").onclick = async () => {
   try{
     await askPerm(window.DeviceMotionEvent);
     if(inclOn) return; inclOn = true; $("inclBtn").textContent = "Inclinómetro activo";
+    if(window._inclL) { setTimeout(()=>{ if(rawTilt==null){inclOn=false;$("inclBtn").textContent="Activar inclinómetro";sensorHelp("el inclinómetro");} },2500); return; } window._inclL=1;
     window.addEventListener("devicemotion", e => {
       const g = e.accelerationIncludingGravity; if(!g || g.x==null) return;
       const n = Math.hypot(g.x,g.y,g.z); if(n < 5) return;
@@ -610,8 +631,8 @@ $("inclBtn").onclick = async () => {
       if(gotMotion || e.beta==null || e.gamma==null) return;
       rawTilt = Math.acos(Math.min(1, Math.abs(Math.cos(e.beta*D2R)*Math.cos(e.gamma*D2R))))*R2D; onTilt(rawTilt);
     });
-    setTimeout(() => { if(rawTilt==null) toast("No llegan datos del acelerómetro"); }, 3000);
-  }catch(e){ toast("No se pudo activar el inclinómetro: " + e.message); }
+    setTimeout(() => { if(rawTilt==null){ inclOn=false; $("inclBtn").textContent="Activar inclinómetro"; sensorHelp("el inclinómetro"); } }, 2500);
+  }catch(e){ inclOn=false; sensorHelp("el inclinómetro"); }
 };
 $("zeroBtn").onclick = () => {
   if(rawTilt==null){ toast("Activá primero el inclinómetro"); return; }
